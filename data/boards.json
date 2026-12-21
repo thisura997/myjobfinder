@@ -28,5 +28,70 @@
     "provider": "ashby",
     "company": "Chainalysis",
     "slug": "chainalysis-careers"
+  },
+  {
+    "provider": "smartrecruiters",
+    "company": "AECOM",
+    "slug": "AECOM2"
+  },
+  {
+    "provider": "smartrecruiters",
+    "company": "Ghobash Group",
+    "slug": "GhobashGroup"
+  },
+  {
+    "provider": "smartrecruiters",
+    "company": "BESIX",
+    "slug": "BESIX"
+  },
+  {
+    "provider": "smartrecruiters",
+    "company": "Exinity",
+    "slug": "Exinity"
+  },
+  {
+    "provider": "workable",
+    "company": "White Spot Facilities Management",
+    "slug": "white-spot-facilities-management-services-llc"
+  },
+  {
+    "provider": "workable",
+    "company": "MIRA",
+    "slug": "mira-construction-l-dot-l-c-1"
+  },
+  {
+    "provider": "workable",
+    "company": "BlackStone eIT",
+    "slug": "blackstone-eit-2"
+  },
+  {
+    "provider": "workable",
+    "company": "AHS Properties",
+    "slug": "ahsproperties"
+  },
+  {
+    "provider": "workable",
+    "company": "Rentokil Initial",
+    "slug": "rentokil-initial"
+  },
+  {
+    "provider": "workable",
+    "company": "Fuku",
+    "slug": "fuku"
+  },
+  {
+    "provider": "workable",
+    "company": "Experts Plus Recruitment",
+    "slug": "experts-plus"
+  },
+  {
+    "provider": "workable",
+    "company": "Müller's Solutions",
+    "slug": "mullers-solutions-1"
+  },
+  {
+    "provider": "workable",
+    "company": "Conares",
+    "slug": "conares"
   }
 ]
