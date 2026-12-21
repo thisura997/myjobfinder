@@ -61,6 +61,9 @@ KEYS = (
 
     # Other related roles
     'executive assistant',
+    'administration executive',
+    'administrative executive',
+    'document control',
     'personal assistant',
     'secretary',
     'receptionist',
@@ -85,7 +88,10 @@ def ok(title,location,description,remote):
     t=title.lower();l=location.lower();d=description.lower()
     if not any(x in t for x in KEYS) or any(x in t for x in BAD):return False
     if re.search(r'\b(?:[5-9]|1[0-9])\+? years? of experience\b',d):return False
-    return 'dubai' in l or 'abu dhabi' in l or (remote and any(x in l for x in ('uae','united arab emirates','worldwide','anywhere','global')))
+    uae_locations = ('dubai', 'abu dhabi', 'sharjah', 'ajman', 'ras al khaimah',
+                     'ras al-khaimah', 'rak', 'fujairah', 'umm al quwain',
+                     'umm al-quwain', 'uaq', 'uae', 'united arab emirates')
+    return any(place in l for place in uae_locations)
 def add(out,source,ident,title,company,location,url,posted,desc,remote):
     if not url or not ok(title,location,desc,remote):return
     out[source+':'+str(ident)]={'id':source+':'+str(ident),'title':title,'company':company,'location':location,'url':url,'posted':posted,'description':re.sub('<[^>]+>',' ',html.unescape(desc))[:1500],'remote':remote,'source':source}
@@ -109,9 +115,14 @@ def run():
     cutoff=NOW-datetime.timedelta(days=30)
     result=[]
     for j in out.values():
-        try:date=datetime.datetime.fromisoformat(j['posted'].replace('Z','+00:00'))
-        except (KeyError,ValueError):continue
-        if date>=cutoff and ok(j['title'],j['location'],j.get('description',''),j.get('remote',False)):result.append(j)
+        try:
+            date=datetime.datetime.fromisoformat(j['posted'].replace('Z','+00:00'))
+            if date.tzinfo is None:
+                date=date.replace(tzinfo=datetime.timezone.utc)
+        except (KeyError, ValueError, TypeError, AttributeError):
+            continue
+        if date>=cutoff and ok(j['title'],j['location'],j.get('description',''),j.get('remote',False)):
+            result.append(j)
     result.sort(key=lambda j:j['posted'],reverse=True)
     OUT.write_text(json.dumps(result[:500],ensure_ascii=False,indent=2)+'\n')
     print('Stored',len(result[:500]),'matching jobs')
