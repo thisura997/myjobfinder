@@ -1,4 +1,4 @@
-# MyJobFinder 2.1 — UAE personal career dashboard
+# MyJobFinder 2.2 — UAE personal career dashboard
 
 Live site: https://thisura997.github.io/myjobfinder/
 
@@ -32,3 +32,14 @@ Some public feeds have limited UAE coverage. ATS boards can change or rate-limit
 Run `python scripts/update_jobs.py` locally to refresh listings, then open `index.html` through a local static server for testing.
 ## Version 2.1 source expansion
 The employer-board directory now includes 19 company boards, including publicly indexed UAE roles at AECOM, Ghobash Group, BESIX, MIRA, AHS, Rentokil Initial, BlackStone eIT, and other employers. SmartRecruiters and Workable were added to the collector. Job matching covers administration, contracts, document control, procurement, logistics, HR operations, customer support, and related roles. Counts depend on active source postings, network access and filters; no minimum count is guaranteed.
+
+## Standalone features (2.2)
+- Installable web app manifest and service worker for cached dashboard files and previously loaded listings; first visit requires internet. Browser installation support varies, and no app icon assets are bundled yet.
+- Local keyword-based job match scores and simple synonym-aware search (not AI, and scores are heuristic).
+- Application overview: tracked, applied, interviews/offers, follow-ups due, and interview rate.
+- Per-application follow-up dates and downloadable iCalendar (.ics) calendar events.
+- Browser-local profile preferences, manual jobs, saved listings, and JSON backup/restore.
+- No ChatGPT subscription, OpenAI API, or paid AI service is required to run the app. GitHub Actions updates the public jobs JSON on its schedule, subject to GitHub's rules and source availability.
+
+### Not yet included
+Background email/push notifications when the website is closed, secure cross-device cloud sync, CV upload/analysis, and automated verification that every original job link is active. These need separate privacy, service and reliability work. Browser-local data will not automatically synchronize between devices. The PWA caches previously viewed content, not new jobs while offline.
