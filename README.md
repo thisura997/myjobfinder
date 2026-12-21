@@ -49,3 +49,6 @@ The dashboard links to official Emirates Group, Dubai Airports, Dubai Careers (g
 
 ## 60 UAE employer and government portals
 A searchable directory in `data/career-portals.json` includes Majid Al Futtaim, Al Tayer, Al-Futtaim, ADNOC, airlines, banks, real estate, hospitality, technology and government portals. Some links are official company homepages rather than direct vacancy pages; follow their Careers links. Directory links are not automated job imports, and the existence of a listed portal does not imply an open UAE vacancy. The directory is editable without any ChatGPT dependency. Before adding automated collection from any new source, verify permission, supported APIs and actual UAE postings.
+
+## Job discovery hub
+The 60-employer directory supports searching by job title/skill and UAE location, plus links to Google indexed results, LinkedIn UAE, Indeed UAE, and employer-specific searches. Each employer has a direct official portal link and a 'Find vacancies' search link. These are **external live searches**, not scraped or automatically collected job records. The 57-job (or later) imported count refers only to `data/jobs.json`. Search results may include stale or non-official indexed pages; verify each vacancy at the employer before applying. No API credentials or ChatGPT service are needed for the directory.
