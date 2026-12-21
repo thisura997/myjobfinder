@@ -214,7 +214,14 @@ def run():
     boards = json.loads(BOARD_FILE.read_text(encoding="utf-8"))
     collect_ats(rows, [(b["provider"], b["company"], b["slug"]) for b in boards])
     collect_public(rows)
-    results = sorted(rows.values(), key=lambda j: j.get("posted") or "", reverse=True)[:1000]
+    # Deduplicate equivalent vacancies published through multiple feeds.
+    unique = {}
+    for job in sorted(rows.values(), key=lambda j: j.get("posted") or "", reverse=True):
+        signature = tuple(re.sub(r"[^a-z0-9]+", "", str(job.get(field, "")).lower())
+                          for field in ("company", "title", "location"))
+        if signature not in unique:
+            unique[signature] = job
+    results = list(unique.values())[:1000]
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(results, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print("Stored", len(results), "matching UAE jobs")
