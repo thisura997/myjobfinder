@@ -1,0 +1,32 @@
+[
+  {
+    "provider": "greenhouse",
+    "company": "Deliveroo",
+    "slug": "deliveroo"
+  },
+  {
+    "provider": "greenhouse",
+    "company": "Capco",
+    "slug": "capco"
+  },
+  {
+    "provider": "lever",
+    "company": "Palantir",
+    "slug": "palantir"
+  },
+  {
+    "provider": "ashby",
+    "company": "Checkout.com",
+    "slug": "checkout.com"
+  },
+  {
+    "provider": "ashby",
+    "company": "Taptap Send",
+    "slug": "TaptapSend"
+  },
+  {
+    "provider": "ashby",
+    "company": "Chainalysis",
+    "slug": "chainalysis-careers"
+  }
+]
