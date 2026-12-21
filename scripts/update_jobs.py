@@ -1,129 +1,223 @@
 #!/usr/bin/env python3
-'''Collect permitted public job feeds, normalize and deduplicate; keep up to 30 days.'''
-import json, re, urllib.request, datetime, pathlib, html
-OUT=pathlib.Path(__file__).resolve().parents[1]/'data/jobs.json'
-NOW=datetime.datetime.now(datetime.timezone.utc)
-HEAD={'User-Agent':'MyJobFinder/1.0 (personal job aggregator; public API)','Accept':'application/json'}
+"""MyJobFinder v2: UAE jobs from public employer ATS boards and permitted public APIs."""
+import datetime as dt
+import html
+import json
+import pathlib
+import re
+import time
+import urllib.error
+import urllib.request
+from urllib.parse import urlsplit
 
-KEYS = (
-    # Business and data analysis
-    'business analyst',
-    'data analyst',
-    'junior analyst',
-    'reporting analyst',
-    'business intelligence analyst',
-    'bi analyst',
-    'operations analyst',
-    'graduate analyst',
-    'mis analyst',
-    'mis executive',
-
-    # Operations
-    'operations coordinator',
-    'operations assistant',
-    'operations executive',
-    'business operations',
-    'operations administrator',
-
-    # Administration
-    'administrator',
-    'administration',
-    'administrative assistant',
-    'administrative officer',
-    'admin assistant',
-    'admin officer',
-    'admin executive',
-    'admin coordinator',
-    'office administrator',
-    'office assistant',
-    'office coordinator',
-    'office executive',
-    'office support',
-    'administrative coordinator',
-    'general administrator',
-    'project administrator',
-    'project coordinator',
-    'site administrator',
-    'department coordinator',
-
-    # Document control and records
-    'document controller',
-    'document control assistant',
-    'document control coordinator',
-    'document control officer',
-    'junior document controller',
-    'records coordinator',
-    'records administrator',
-    'records officer',
-    'filing clerk',
-    'data entry clerk',
-    'data entry operator',
-
-    # Other related roles
-    'executive assistant',
-    'administration executive',
-    'administrative executive',
-    'document control',
-    'personal assistant',
-    'secretary',
-    'receptionist',
-    'front desk executive',
-    'front office assistant',
-    'back office executive',
-    'back office assistant',
-    'support coordinator',
-    'business support assistant',
-    'administrative support',
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+OUT = ROOT / "data" / "jobs.json"
+NOW = dt.datetime.now(dt.timezone.utc)
+HEAD = {"User-Agent": "MyJobFinder/2.0 (personal UAE job dashboard)", "Accept": "application/json"}
+BOARD_FILE = ROOT / "data" / "boards.json"
+ROLES = (
+    "analyst", "analytics", "administrat", "administrator", "admin assistant",
+    "admin officer", "admin executive", "admin coordinator", "office assistant",
+    "office coordinator", "office executive", "office support", "office manager",
+    "document control", "document controller", "records coordinator", "records officer",
+    "records administrator", "data entry", "receptionist", "secretary",
+    "executive assistant", "personal assistant", "operations coordinator",
+    "operations assistant", "operations executive", "operations associate",
+    "operations support", "business operations", "project coordinator",
+    "project assistant", "project administrator", "pmo", "business support",
+    "reporting", "mis executive", "mis officer", "graduate programme",
 )
+EXCLUDE = re.compile(r"\b(senior|principal|director|head of|vice president|vp|chief|lead|staff|architect|general manager|regional manager)\b", re.I)
+UAE = ("dubai", "abu dhabi", "sharjah", "ajman", "ras al khaimah", "ras al-khaimah",
+       "fujairah", "umm al quwain", "umm al-quwain", "united arab emirates", "uae", "al ain")
+EXP = re.compile(r"\b(\d{1,2})\s*(?:-|to|–)\s*(\d{1,2})\s*years?\b|\b(\d{1,2})\s*\+?\s*years?\s+(?:of\s+)?experience\b", re.I)
 
-BAD = (
-    'senior', 'principal', 'director', 'head of',
-    'lead ', 'manager', 'architect', 'staff ',
-    'chief', 'vice president'
-)
-def fetch(url):
-    req=urllib.request.Request(url,headers=HEAD)
-    with urllib.request.urlopen(req,timeout=25) as res:return json.load(res)
-def ok(title,location,description,remote):
-    t=title.lower();l=location.lower();d=description.lower()
-    if not any(x in t for x in KEYS) or any(x in t for x in BAD):return False
-    if re.search(r'\b(?:[5-9]|1[0-9])\+? years? of experience\b',d):return False
-    uae_locations = ('dubai', 'abu dhabi', 'sharjah', 'ajman', 'ras al khaimah',
-                     'ras al-khaimah', 'rak', 'fujairah', 'umm al quwain',
-                     'umm al-quwain', 'uaq', 'uae', 'united arab emirates')
-    return any(place in l for place in uae_locations)
-def add(out,source,ident,title,company,location,url,posted,desc,remote):
-    if not url or not ok(title,location,desc,remote):return
-    out[source+':'+str(ident)]={'id':source+':'+str(ident),'title':title,'company':company,'location':location,'url':url,'posted':posted,'description':re.sub('<[^>]+>',' ',html.unescape(desc))[:1500],'remote':remote,'source':source}
+def get(url):
+    req = urllib.request.Request(url, headers=HEAD)
+    with urllib.request.urlopen(req, timeout=20) as response:
+        return json.load(response)
+
+def plain(s):
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]*>", " ", html.unescape(str(s or "")))).strip()
+
+def date_value(value):
+    if isinstance(value, (float, int)):
+        value = dt.datetime.fromtimestamp(value / (1000 if value > 10**11 else 1), dt.timezone.utc)
+    elif value:
+        try:
+            value = dt.datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        except ValueError:
+            return None
+    else:
+        return None
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=dt.timezone.utc)
+    return value.astimezone(dt.timezone.utc)
+
+def experience(text, title):
+    t = title.lower()
+    if "intern" in t:
+        return "Internship", 0, 0
+    if any(w in t for w in ("graduate", "trainee", "fresh")):
+        return "Fresh graduate", 0, 0
+    m = EXP.search(text[:6500])
+    if m:
+        lo = int(m.group(1) or m.group(3))
+        hi = int(m.group(2) or m.group(3))
+        return f"{lo}–{hi} years" if lo != hi else f"{lo} years", lo, hi
+    return "Not specified", None, None
+
+def arrangement(location, remote, workplace):
+    w = str(workplace or "").lower()
+    if "hybrid" in w or "hybrid" in location.lower():
+        return "Hybrid"
+    if remote or "remote" in w or "remote" in location.lower():
+        return "Remote"
+    if "site" in w or "office" in w:
+        return "On-site"
+    return "Not specified"
+
+def is_uae(location, description):
+    l = str(location or "").lower()
+    if any(place in l for place in UAE):
+        return True
+    # Description may mention the UAE only incidentally. Do not infer eligibility from it.
+    return False
+
+def salary_info(raw):
+    if not isinstance(raw, dict):
+        return None, None, None
+    currency = str(raw.get("currency") or raw.get("currencyCode") or "").upper()
+    interval = str(raw.get("interval") or "").lower()
+    lo, hi = raw.get("min"), raw.get("max")
+    if lo is None:
+        lo = raw.get("minValue")
+        hi = raw.get("maxValue")
+    try:
+        lo = float(lo)
+        hi = float(hi if hi is not None else lo)
+    except (TypeError, ValueError):
+        return None, None, None
+    if currency not in ("AED", "د.إ"):
+        return None, None, None
+    if "year" in interval or "annual" in interval:
+        lo, hi = lo / 12, hi / 12
+    elif "month" not in interval:
+        return None, None, None
+    return round(lo), round(hi), "AED/month"
+
+def add(rows, source, company, j):
+    title, loc, url = plain(j.get("title")), plain(j.get("location")), str(j.get("url") or "")
+    if not title or not url.startswith("https://") or not is_uae(loc, j.get("description", "")):
+        return
+    if not any(word in title.lower() for word in ROLES) or EXCLUDE.search(title):
+        return
+    description = plain(j.get("description"))[:5000]
+    exp_label, exp_min, exp_max = experience(description, title)
+    if exp_min is not None and exp_min > 5:
+        return
+    posted = date_value(j.get("posted"))
+    if posted and (posted > NOW + dt.timedelta(days=1) or posted < NOW - dt.timedelta(days=365)):
+        return
+    pay_min, pay_max, pay_unit = salary_info(j.get("salary"))
+    ident = str(j.get("id") or urlsplit(url).path)
+    key = source + ":" + ident
+    rows[key] = {
+        "id": key, "title": title, "company": company, "location": loc,
+        "url": url, "posted": posted.isoformat() if posted else None,
+        "dateStatus": "Verified source date" if posted else "Date not provided",
+        "description": description[:1800], "remote": bool(j.get("remote")),
+        "arrangement": arrangement(loc, j.get("remote"), j.get("workplace")),
+        "experience": exp_label, "experienceMin": exp_min, "experienceMax": exp_max,
+        "salaryMin": pay_min, "salaryMax": pay_max, "salaryUnit": pay_unit,
+        "source": source, "sourceType": "Employer ATS" if source in ("Greenhouse", "Lever", "Ashby") else "Public feed",
+        "checkedAt": NOW.isoformat(), "status": "Listed on source at last check",
+        "warnings": ["Check eligibility requirements and employer identity before applying"] if "uae national" in (title + " " + description[:300]).lower() else []
+    }
+
+def collect_ats(rows, boards):
+    for provider, company, slug in boards:
+        try:
+            if provider == "greenhouse":
+                data = get(f"https://boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true")
+                for j in data.get("jobs", []):
+                    add(rows, "Greenhouse", company, {
+                        "id": j.get("id"), "title": j.get("title"),
+                        "location": (j.get("location") or {}).get("name", ""),
+                        "url": j.get("absolute_url"), "posted": j.get("first_published"),
+                        "description": j.get("content", "")
+                    })
+            elif provider == "lever":
+                data = get(f"https://api.lever.co/v0/postings/{slug}?mode=json")
+                if not isinstance(data, list):
+                    raise ValueError("Unexpected Lever response")
+                for j in data:
+                    categories = j.get("categories") or {}
+                    add(rows, "Lever", company, {
+                        "id": j.get("id"), "title": j.get("text"),
+                        "location": categories.get("location", ""),
+                        "url": j.get("hostedUrl"), "posted": j.get("createdAt"),
+                        "description": j.get("descriptionPlain") or j.get("description"),
+                        "remote": j.get("workplaceType") == "remote",
+                        "workplace": j.get("workplaceType"), "salary": j.get("salaryRange")
+                    })
+            elif provider == "ashby":
+                data = get(f"https://api.ashbyhq.com/posting-api/job-board/{slug}?includeCompensation=true")
+                for j in data.get("jobs", []):
+                    if j.get("isListed") is False:
+                        continue
+                    salary = None
+                    for tier in (j.get("compensation") or {}).get("compensationTiers", []):
+                        for component in tier.get("components", []):
+                            if component.get("compensationType") == "Salary":
+                                salary = component
+                                break
+                    add(rows, "Ashby", company, {
+                        "id": j.get("id") or j.get("jobUrl"), "title": j.get("title"),
+                        "location": j.get("location"), "url": j.get("jobUrl"),
+                        "posted": j.get("publishedAt"), "description": j.get("descriptionPlain"),
+                        "remote": j.get("isRemote"), "workplace": j.get("workplaceType"),
+                        "salary": salary
+                    })
+            print(f"{provider}/{slug}: checked")
+        except (urllib.error.URLError, ValueError, TypeError, KeyError) as e:
+            print(f"{provider}/{slug}: unavailable ({e})")
+        time.sleep(0.25)
+
+def collect_public(rows):
+    try:
+        data = get("https://www.arbeitnow.com/api/job-board-api")
+        for j in data.get("data", []):
+            add(rows, "Arbeitnow", j.get("company_name", ""), {
+                "id": j.get("slug"), "title": j.get("title"),
+                "location": j.get("location"), "url": j.get("url"),
+                "posted": j.get("created_at"), "description": j.get("description"),
+                "remote": j.get("remote")
+            })
+    except Exception as e:
+        print("Arbeitnow unavailable:", e)
+    for search in ("analyst", "operations", "administration"):
+        try:
+            data = get(f"https://remotive.com/api/remote-jobs?search={search}&limit=100")
+            for j in data.get("jobs", []):
+                add(rows, "Remotive", j.get("company_name", ""), {
+                    "id": j.get("id"), "title": j.get("title"),
+                    "location": j.get("candidate_required_location"), "url": j.get("url"),
+                    "posted": j.get("publication_date"), "description": j.get("description"),
+                    "remote": True, "workplace": "Remote"
+                })
+        except Exception as e:
+            print("Remotive unavailable:", e)
+
 def run():
-    out={}
-    if OUT.exists():
-        try:
-            for j in json.loads(OUT.read_text()):out[j['id']]=j
-        except (ValueError,KeyError):pass
-    try:
-        data=fetch('https://www.arbeitnow.com/api/job-board-api')
-        for j in data.get('data',[]):
-            dt=datetime.datetime.fromtimestamp(j.get('created_at') or NOW.timestamp(),datetime.timezone.utc).isoformat()
-            add(out,'Arbeitnow',j.get('slug'),j.get('title',''),j.get('company_name',''),j.get('location',''),j.get('url',''),dt,j.get('description',''),bool(j.get('remote')))
-    except Exception as e:print('Arbeitnow unavailable:',e)
-    try:
-        data=fetch('https://remotive.com/api/remote-jobs?search=analyst&limit=100')
-        for j in data.get('jobs',[]):
-            add(out,'Remotive',j.get('id'),j.get('title',''),j.get('company_name',''),j.get('candidate_required_location',''),j.get('url',''),j.get('publication_date',''),j.get('description',''),True)
-    except Exception as e:print('Remotive unavailable:',e)
-    cutoff=NOW-datetime.timedelta(days=30)
-    result=[]
-    for j in out.values():
-        try:
-            date=datetime.datetime.fromisoformat(j['posted'].replace('Z','+00:00'))
-            if date.tzinfo is None:
-                date=date.replace(tzinfo=datetime.timezone.utc)
-        except (KeyError, ValueError, TypeError, AttributeError):
-            continue
-        if date>=cutoff and ok(j['title'],j['location'],j.get('description',''),j.get('remote',False)):
-            result.append(j)
-    result.sort(key=lambda j:j['posted'],reverse=True)
-    OUT.write_text(json.dumps(result[:500],ensure_ascii=False,indent=2)+'\n')
-    print('Stored',len(result[:500]),'matching jobs')
-if __name__=='__main__':run()
+    rows = {}
+    boards = json.loads(BOARD_FILE.read_text(encoding="utf-8"))
+    collect_ats(rows, [(b["provider"], b["company"], b["slug"]) for b in boards])
+    collect_public(rows)
+    results = sorted(rows.values(), key=lambda j: j.get("posted") or "", reverse=True)[:1000]
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(json.dumps(results, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print("Stored", len(results), "matching UAE jobs")
+
+if __name__ == "__main__":
+    run()
