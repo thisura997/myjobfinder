@@ -43,3 +43,6 @@ The employer-board directory now includes 19 company boards, including publicly 
 
 ### Not yet included
 Background email/push notifications when the website is closed, secure cross-device cloud sync, CV upload/analysis, and automated verification that every original job link is active. These need separate privacy, service and reliability work. Browser-local data will not automatically synchronize between devices. The PWA caches previously viewed content, not new jobs while offline.
+
+## Additional trusted job discovery websites
+The dashboard links to official Emirates Group, Dubai Airports, Dubai Careers (government), and Emaar career portals, plus Bayt, Naukrigulf, and GulfTalent. These are **external discovery links only**; their listings are not automatically collected or presented as verified imports. Automated imports remain limited to the existing supported public ATS feeds and APIs. Any future provider must be assessed for authorized access, source accuracy and rate limits before integration.
