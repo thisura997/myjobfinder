@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MyJobFinder v2: UAE jobs from public employer ATS boards and permitted public APIs."""
+"""MyJobFinder v2.1: UAE jobs from public employer ATS boards and permitted APIs."""
 import datetime as dt
 import html
 import json
@@ -13,18 +13,18 @@ from urllib.parse import urlsplit
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "data" / "jobs.json"
 NOW = dt.datetime.now(dt.timezone.utc)
-HEAD = {"User-Agent": "MyJobFinder/2.0 (personal UAE job dashboard)", "Accept": "application/json"}
+HEAD = {"User-Agent": "MyJobFinder/2.1 (personal UAE job dashboard)", "Accept": "application/json"}
 BOARD_FILE = ROOT / "data" / "boards.json"
 ROLES = (
     "analyst", "analytics", "administrat", "administrator", "admin assistant",
     "admin officer", "admin executive", "admin coordinator", "office assistant",
-    "office coordinator", "office executive", "office support", "office manager",
+    "office coordinator", "office executive", "office support", "office manager",\n    "office administrator", "office administration", "administrative assistant",\n    "administrative officer", "administrative coordinator", "contracts administrator",
     "document control", "document controller", "records coordinator", "records officer",
     "records administrator", "data entry", "receptionist", "secretary",
     "executive assistant", "personal assistant", "operations coordinator",
     "operations assistant", "operations executive", "operations associate",
     "operations support", "business operations", "project coordinator",
-    "project assistant", "project administrator", "pmo", "business support",
+    "project assistant", "project administrator", "pmo", "business support",\n    "customer service", "customer support", "hr coordinator", "hr assistant",\n    "hr operations", "procurement assistant", "procurement coordinator",\n    "logistics coordinator", "logistics assistant", "planning assistant",\n    "sales support", "sales coordinator", "team assistant", "facilities coordinator",\n    "operations officer", "operations administrator", "business analyst", "data analyst",
     "reporting", "mis executive", "mis officer", "graduate programme",
 )
 EXCLUDE = re.compile(r"\b(senior|principal|director|head of|vice president|vp|chief|lead|staff|architect|general manager|regional manager)\b", re.I)
@@ -130,7 +130,7 @@ def add(rows, source, company, j):
         "arrangement": arrangement(loc, j.get("remote"), j.get("workplace")),
         "experience": exp_label, "experienceMin": exp_min, "experienceMax": exp_max,
         "salaryMin": pay_min, "salaryMax": pay_max, "salaryUnit": pay_unit,
-        "source": source, "sourceType": "Employer ATS" if source in ("Greenhouse", "Lever", "Ashby") else "Public feed",
+        "source": source, "sourceType": "Employer ATS" if source in ("Greenhouse", "Lever", "Ashby", "SmartRecruiters", "Workable") else "Public feed",
         "checkedAt": NOW.isoformat(), "status": "Listed on source at last check",
         "warnings": ["Check eligibility requirements and employer identity before applying"] if "uae national" in (title + " " + description[:300]).lower() else []
     }
@@ -179,10 +179,50 @@ def collect_ats(rows, boards):
                         "remote": j.get("isRemote"), "workplace": j.get("workplaceType"),
                         "salary": salary
                     })
+            elif provider == "smartrecruiters":
+                offset = 0
+                while offset < 500:
+                    data = get(f"https://api.smartrecruiters.com/v1/companies/{slug}/postings?limit=100&offset={offset}")
+                    items = data.get("content", [])
+                    for j in items:
+                        location = j.get("location") or {}
+                        parts = [location.get("city"), location.get("region"), location.get("country")]
+                        loc = ", ".join(str(x) for x in parts if x)
+                        add(rows, "SmartRecruiters", company, {
+                            "id": j.get("id"), "title": j.get("name"),
+                            "location": loc,
+                            "url": f"https://jobs.smartrecruiters.com/{slug}/{j.get('id')}",
+                            "posted": j.get("releasedDate") or j.get("createdOn"),
+                            "description": j.get("jobAd", {}).get("sections", {}).get("jobDescription", {}).get("text", ""),
+                            "workplace": j.get("workplaceType")
+                        })
+                    offset += len(items)
+                    if len(items) < 100:
+                        break
+            elif provider == "workable":
+                data = get(f"https://apply.workable.com/api/v1/widget/accounts/{slug}?details=true")
+                items = data.get("jobs", [])
+                for j in items:
+                    locdata = j.get("location") or {}
+                    if isinstance(locdata, dict):
+                        loc = ", ".join(str(locdata.get(k)) for k in ("city", "region", "country") if locdata.get(k))
+                    else:
+                        loc = str(locdata)
+                    if not loc and j.get("locations"):
+                        loc = ", ".join(str(x.get("city") or x.get("country") or "") for x in j["locations"] if isinstance(x, dict))
+                    shortcode = j.get("shortcode") or j.get("id")
+                    add(rows, "Workable", company, {
+                        "id": shortcode, "title": j.get("title"),
+                        "location": loc,
+                        "url": j.get("url") or f"https://apply.workable.com/{slug}/j/{shortcode}/",
+                        "posted": j.get("published_on") or j.get("publishedAt"),
+                        "description": j.get("description") or j.get("description_text") or "",
+                        "workplace": j.get("workplace_type") or j.get("workplaceType")
+                    })
             print(f"{provider}/{slug}: checked")
         except (urllib.error.URLError, ValueError, TypeError, KeyError) as e:
             print(f"{provider}/{slug}: unavailable ({e})")
-        time.sleep(0.25)
+        time.sleep(0.4)
 
 def collect_public(rows):
     try:
