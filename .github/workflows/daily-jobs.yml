@@ -3,7 +3,7 @@ name: Refresh job listings
 
 on:
   schedule:
-    - cron: '15 4 * * *'
+    - cron: '15 4,10,16 * * *'
   workflow_dispatch:
   push:
     branches: [main]
