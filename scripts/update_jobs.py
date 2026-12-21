@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MyJobFinder v2.1: UAE jobs from public employer ATS boards and permitted APIs."""
+"""MyJobFinder: broad UAE vacancy discovery from public employer ATS boards and permitted APIs."""
 import datetime as dt
 import html
 import json
@@ -117,12 +117,8 @@ def add(rows, source, company, j):
     title, loc, url = plain(j.get("title")), plain(j.get("location")), str(j.get("url") or "")
     if not title or not url.startswith("https://") or not is_uae(loc, j.get("description", "")):
         return
-    if not any(word in title.lower() for word in ROLES) or EXCLUDE.search(title):
-        return
     description = plain(j.get("description"))[:5000]
     exp_label, exp_min, exp_max = experience(description, title)
-    if exp_min is not None and exp_min > 5:
-        return
     posted = date_value(j.get("posted"))
     if posted and (posted > NOW + dt.timedelta(days=1) or posted < NOW - dt.timedelta(days=365)):
         return
@@ -268,7 +264,7 @@ def run():
                           for field in ("company", "title", "location"))
         if signature not in unique:
             unique[signature] = job
-    results = list(unique.values())[:1000]
+    results = list(unique.values())[:3000]
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(results, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print("Stored", len(results), "matching UAE jobs")
