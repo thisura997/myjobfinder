@@ -9,6 +9,8 @@ on:
     branches: [main]
     paths:
       - 'scripts/update_jobs.py'
+      - 'data/boards.json'
+      - '.github/workflows/daily-jobs.yml'
 
 permissions:
   contents: write
@@ -24,6 +26,11 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+
+      - name: Check collector and dashboard syntax
+        run: |
+          python -m py_compile scripts/update_jobs.py
+          node --check app.js
 
       - name: Collect new jobs
         run: python scripts/update_jobs.py
