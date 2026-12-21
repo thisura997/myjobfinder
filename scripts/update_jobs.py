@@ -18,13 +18,20 @@ BOARD_FILE = ROOT / "data" / "boards.json"
 ROLES = (
     "analyst", "analytics", "administrat", "administrator", "admin assistant",
     "admin officer", "admin executive", "admin coordinator", "office assistant",
-    "office coordinator", "office executive", "office support", "office manager",\n    "office administrator", "office administration", "administrative assistant",\n    "administrative officer", "administrative coordinator", "contracts administrator",
+    "office coordinator", "office executive", "office support", "office manager",
+    "office administrator", "office administration", "administrative assistant",
+    "administrative officer", "administrative coordinator", "contracts administrator",
     "document control", "document controller", "records coordinator", "records officer",
     "records administrator", "data entry", "receptionist", "secretary",
     "executive assistant", "personal assistant", "operations coordinator",
     "operations assistant", "operations executive", "operations associate",
     "operations support", "business operations", "project coordinator",
-    "project assistant", "project administrator", "pmo", "business support",\n    "customer service", "customer support", "hr coordinator", "hr assistant",\n    "hr operations", "procurement assistant", "procurement coordinator",\n    "logistics coordinator", "logistics assistant", "planning assistant",\n    "sales support", "sales coordinator", "team assistant", "facilities coordinator",\n    "operations officer", "operations administrator", "business analyst", "data analyst",
+    "project assistant", "project administrator", "pmo", "business support",
+    "customer service", "customer support", "hr coordinator", "hr assistant",
+    "hr operations", "procurement assistant", "procurement coordinator",
+    "logistics coordinator", "logistics assistant", "planning assistant",
+    "sales support", "sales coordinator", "team assistant", "facilities coordinator",
+    "operations officer", "operations administrator", "business analyst", "data analyst",
     "reporting", "mis executive", "mis officer", "graduate programme",
 )
 EXCLUDE = re.compile(r"\b(senior|principal|director|head of|vice president|vp|chief|lead|staff|architect|general manager|regional manager)\b", re.I)
