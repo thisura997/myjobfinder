@@ -57,6 +57,7 @@ function render(){
  $('jobCount').textContent=all.length;$('savedCount').textContent=Object.keys(saved).length;$('appCount').textContent=Object.keys(applications).length;
  $('sectionTitle').textContent={all:'Discover jobs',saved:'Saved jobs',applied:'Application tracker'}[tab];
  $('empty').hidden=jobs.length>0;
+ $('empty').textContent=jobs.length?'':(feed.length?'No jobs match the selected filters. '+feed.length+' UAE jobs are in the feed; try Date posted → Any time and reset other filters to view them.':'No UAE jobs have been imported yet. Try external searches below or add a job manually.');
  $('jobs').innerHTML=jobs.map(j=>{
  const app=applications[j.id],posted=dateOf(j),warnings=risk(j),salary=j.salaryMin!=null?'AED '+Number(j.salaryMin).toLocaleString()+'–'+Number(j.salaryMax).toLocaleString()+'/month':'Salary not disclosed';
  const dateLabel=posted?new Date(posted).toLocaleDateString('en-AE',{year:'numeric',month:'short',day:'numeric'}):'Date not provided';
