@@ -51,7 +51,7 @@ function filterJobs(){
  if($('sort').value==='oldest')jobs.sort((a,b)=>(dateOf(a)??Infinity)-(dateOf(b)??Infinity));
  return jobs;
 }
-function risk(j){const t=clean(j.title+' '+(j.description||''));const flags=[];if(/registration fee|pay.*training fee|upfront payment|processing fee/.test(t))flags.push('Possible fee request — verify carefully');if(!/^https:\/\//.test(j.url||''))flags.push('Unverified application URL');return flags.concat(j.warnings||[])}
+function risk(j){const t=clean(j.title+' '+(j.description||''));const flags=[];if((prefs.reported||[]).includes(j.id))flags.push('You marked this link as potentially expired');if(/registration fee|pay.*training fee|upfront payment|processing fee/.test(t))flags.push('Possible fee request — verify carefully');if(!/^https:\/\//.test(j.url||''))flags.push('Unverified application URL');return flags.concat(j.warnings||[])}
 function render(){
  const all=allJobs(),jobs=filterJobs();
  $('jobCount').textContent=all.length;$('savedCount').textContent=Object.keys(saved).length;$('appCount').textContent=Object.keys(applications).length;
@@ -72,7 +72,7 @@ function render(){
  $('indeedSearch').href='https://ae.indeed.com/jobs?q='+encodeURIComponent(q)+'&l='+encodeURIComponent(location);
  $('googleSearch').href='https://www.google.com/search?q='+encodeURIComponent(q+' jobs '+location);
 }
-$('jobs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.save||b.dataset.apply||b.dataset.report;if(!id)return;if(b.dataset.save){saved[id]?delete saved[id]:saved[id]=true}else if(b.dataset.apply){applications[id]?delete applications[id]:applications[id]={status:'Interested',notes:'',date:''}}else if(b.dataset.report){const j=allJobs().find(x=>x.id===id);if(j){j.reportedExpired=true;notice('Thanks. This link is marked as potentially expired in your browser; verify it on the employer website.')}}persist();render()});
+$('jobs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.save||b.dataset.apply||b.dataset.report;if(!id)return;if(b.dataset.save){saved[id]?delete saved[id]:saved[id]=true}else if(b.dataset.apply){applications[id]?delete applications[id]:applications[id]={status:'Interested',notes:'',date:''}}else if(b.dataset.report){const j=allJobs().find(x=>x.id===id);if(j){prefs.reported=prefs.reported||[];if(!prefs.reported.includes(id))prefs.reported.push(id);notice('Thanks. This link is marked as potentially expired in your browser; verify it on the employer website.')}}persist();render()});
 $('jobs').addEventListener('change',e=>{const id=e.target.dataset.status||e.target.dataset.appdate;if(id&&applications[id]){if(e.target.dataset.status)applications[id].status=e.target.value;else applications[id].date=e.target.value;persist()}});
 $('jobs').addEventListener('input',e=>{const id=e.target.dataset.notes;if(id&&applications[id]){applications[id].notes=e.target.value;persist()}});
 ['search','location','role','experience','arrangement','datePreset','dateFrom','dateTo','salaryMin','salaryMax','sort','unknownDates','unknownSalary'].forEach(id=>$(id).addEventListener(['search','salaryMin','salaryMax'].includes(id)?'input':'change',()=>{if(id==='datePreset'){const custom=$('datePreset').value==='custom';$('dateFromWrap').hidden=!custom;$('dateToWrap').hidden=!custom}render()}));
