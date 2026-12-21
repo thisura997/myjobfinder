@@ -104,10 +104,26 @@ async function load(){try{const response=await fetch('data/jobs.json?ts='+Date.n
 render();load();
 
 async function loadPortalDirectory(){
- try{const response=await fetch('data/career-portals.json');if(!response.ok)throw Error('Directory unavailable');const portals=await response.json();
- const sector=$('portalSector'),search=$('portalSearch');for(const name of [...new Set(portals.map(p=>p.sector))].sort()){const option=document.createElement('option');option.value=name;option.textContent=name;sector.append(option)}
- function show(){const q=clean(search.value.trim()),s=sector.value;const filtered=portals.filter(p=>(!s||p.sector===s)&&(!q||clean(p.name+' '+p.sector).includes(q)));$('portalCount').textContent=filtered.length+' of '+portals.length+' official employer / government sites';$('portalResults').replaceChildren(...filtered.map(p=>{const card=document.createElement('a');card.className='portal-link';card.href=safeUrl(p.url);card.target='_blank';card.rel='noopener noreferrer';const title=document.createElement('strong');title.textContent=p.name+' ↗';const info=document.createElement('span');info.textContent=p.sector+' · '+(p.linkType==='careers'?'Career page':'Official site');card.append(title,info);return card}))}
- search.addEventListener('input',show);sector.addEventListener('change',show);show()
+ try{const response=await fetch('data/career-portals.json',{cache:'no-cache'});if(!response.ok)throw Error('Directory unavailable');const portals=await response.json();
+ const sector=$('portalSector'),search=$('portalSearch'),jobQuery=$('portalJobQuery'),jobLocation=$('portalJobLocation');
+ for(const name of [...new Set(portals.map(p=>p.sector))].sort()){const option=document.createElement('option');option.value=name;option.textContent=name;sector.append(option)}
+ const google=q=>'https://www.google.com/search?q='+encodeURIComponent(q);
+ function show(){const q=clean(search.value.trim()),s=sector.value,role=jobQuery.value.trim().slice(0,120),place=jobLocation.value;
+ const filtered=portals.filter(p=>(!s||p.sector===s)&&(!q||clean(p.name+' '+p.sector).includes(q)));
+ $('portalCount').textContent=filtered.length+' of '+portals.length+' employer and government portals · external discovery links, not imported jobs';
+ $('portalGoogle').href=google((role||'jobs')+' '+place+' careers apply official');
+ $('portalLinkedIn').href='https://www.linkedin.com/jobs/search/?keywords='+encodeURIComponent(role||'jobs')+'&location='+encodeURIComponent(place);
+ $('portalIndeed').href='https://ae.indeed.com/jobs?q='+encodeURIComponent(role||'jobs')+'&l='+encodeURIComponent(place);
+ $('portalResults').replaceChildren(...filtered.map(p=>{
+ const card=document.createElement('div');card.className='portal-link';
+ const title=document.createElement('strong');title.textContent=p.name;
+ const info=document.createElement('span');info.textContent=p.sector+' · '+(p.linkType==='careers'?'Career page':'Official site');
+ const links=document.createElement('div');links.className='portal-actions';
+ const official=document.createElement('a');official.href=safeUrl(p.url);official.target='_blank';official.rel='noopener noreferrer';official.textContent='Official portal ↗';
+ const find=document.createElement('a');const domain=new URL(p.url).hostname.replace(/^www\\./,'');find.href=google((role||'jobs')+' '+place+' '+p.name+' careers (site:'+domain+' OR site:linkedin.com/jobs)');find.target='_blank';find.rel='noopener noreferrer';find.textContent='Find vacancies ↗';
+ links.append(official,find);card.append(title,info,links);return card
+ }))}
+ for(const el of [search,jobQuery])el.addEventListener('input',show);for(const el of [sector,jobLocation])el.addEventListener('change',show);show()
  }catch(e){$('portalCount').textContent='Employer directory temporarily unavailable.'}
 }
 loadPortalDirectory();
