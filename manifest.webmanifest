@@ -1,0 +1,10 @@
+{
+  "name": "MyJobFinder — UAE Career Dashboard",
+  "short_name": "MyJobFinder",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6fb",
+  "theme_color": "#102c61",
+  "description": "Standalone UAE job discovery and application tracking"
+}
