@@ -17,11 +17,12 @@ function locationMatch(j){const l=clean(j.location);return ['dubai','abu dhabi',
 function relevant(j){return ['analyst','analytics','administrat','administrator','admin ','office','document control','records','data entry','reception','secretary','executive assistant','personal assistant','operations','coordinator','project','pmo','reporting','mis ','customer service','customer support','hr ','procurement','logistics','planning assistant','sales support','sales coordinator','team assistant','facilities'].some(x=>clean(j.title).includes(x))}
 function safeUrl(u){try{const url=new URL(u);return url.protocol==='https:'?url.href:'#'}catch{return '#'}}
 function allJobs(){const map=new Map();for(const j of [...feed,...manual])if(j.id)map.set(j.id,j);return [...map.values()]}
+function updateJobFilterOptions(){for(const [id,field] of [['company','company'],['jobSource','source']]){const select=$(id),previous=select.value;select.replaceChildren(new Option(id==='company'?'All employers':'All sources',''));for(const name of [...new Set(allJobs().map(j=>j[field]).filter(Boolean))].sort((a,b)=>a.localeCompare(b)))select.add(new Option(name,name));select.value=previous;}}
 function filterJobs(){
- const query=clean($('search').value.trim()),loc=$('location').value,role=$('role').value,exp=$('experience').value,arr=$('arrangement').value,preset=$('datePreset').value;
+ const query=clean($('search').value.trim()),loc=$('location').value,company=$('company').value,jobSource=$('jobSource').value,role=$('role').value,exp=$('experience').value,arr=$('arrangement').value,preset=$('datePreset').value;
  const min=Number($('salaryMin').value),max=Number($('salaryMax').value),minOn=$('salaryMin').value!=='',maxOn=$('salaryMax').value!=='';
  const now=Date.now(),days=preset.endsWith('d')?Number(preset.slice(0,-1)):null;
- let jobs=allJobs().filter(j=>{
+ let jobs=allJobs().filter(j=>{if(company&&j.company!==company)return false;if(jobSource&&j.source!==jobSource)return false;
   if(query){const categoryWords=Object.values(synonyms).find(g=>g.some(w=>w===query));const alternatives=categoryWords||[query];if(!alternatives.some(w=>clean([j.title,j.company,j.description,j.location].join(' ')).includes(w)))return false;}
   const score=matchScore(j);if(score!==null&&score<Number($('minMatch').value))return false;
   if(loc&&(loc==='Remote'?(j.arrangement!=='Remote'&&!j.remote):!clean(j.location).includes(clean(loc))))return false;
@@ -58,6 +59,7 @@ function filterJobs(){
 }
 function risk(j){const t=clean(j.title+' '+(j.description||''));const flags=[];if((prefs.reported||[]).includes(j.id))flags.push('You marked this link as potentially expired');if(/registration fee|pay.*training fee|upfront payment|processing fee/.test(t))flags.push('Possible fee request — verify carefully');if(!/^https:\/\//.test(j.url||''))flags.push('Unverified application URL');return flags.concat(j.warnings||[])}
 function render(){
+ updateJobFilterOptions();
  const all=allJobs(),jobs=filterJobs();
  $('jobCount').textContent=all.length;$('savedCount').textContent=Object.keys(saved).length;$('appCount').textContent=Object.keys(applications).length;
  $('sectionTitle').textContent={all:'Discover jobs',saved:'Saved jobs',applied:'Application tracker'}[tab];
