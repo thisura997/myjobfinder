@@ -4,8 +4,80 @@ import json, re, urllib.request, datetime, pathlib, html
 OUT=pathlib.Path(__file__).resolve().parents[1]/'data/jobs.json'
 NOW=datetime.datetime.now(datetime.timezone.utc)
 HEAD={'User-Agent':'MyJobFinder/1.0 (personal job aggregator; public API)','Accept':'application/json'}
-KEYS=('business analyst','data analyst','operations coordinator','operations assistant','reporting analyst','business intelligence analyst')
-BAD=('senior','principal','director','head of','lead ','manager','architect','staff ')
+
+KEYS = (
+    # Business and data analysis
+    'business analyst',
+    'data analyst',
+    'junior analyst',
+    'reporting analyst',
+    'business intelligence analyst',
+    'bi analyst',
+    'operations analyst',
+    'graduate analyst',
+    'mis analyst',
+    'mis executive',
+
+    # Operations
+    'operations coordinator',
+    'operations assistant',
+    'operations executive',
+    'business operations',
+    'operations administrator',
+
+    # Administration
+    'administrator',
+    'administration',
+    'administrative assistant',
+    'administrative officer',
+    'admin assistant',
+    'admin officer',
+    'admin executive',
+    'admin coordinator',
+    'office administrator',
+    'office assistant',
+    'office coordinator',
+    'office executive',
+    'office support',
+    'administrative coordinator',
+    'general administrator',
+    'project administrator',
+    'project coordinator',
+    'site administrator',
+    'department coordinator',
+
+    # Document control and records
+    'document controller',
+    'document control assistant',
+    'document control coordinator',
+    'document control officer',
+    'junior document controller',
+    'records coordinator',
+    'records administrator',
+    'records officer',
+    'filing clerk',
+    'data entry clerk',
+    'data entry operator',
+
+    # Other related roles
+    'executive assistant',
+    'personal assistant',
+    'secretary',
+    'receptionist',
+    'front desk executive',
+    'front office assistant',
+    'back office executive',
+    'back office assistant',
+    'support coordinator',
+    'business support assistant',
+    'administrative support',
+)
+
+BAD = (
+    'senior', 'principal', 'director', 'head of',
+    'lead ', 'manager', 'architect', 'staff ',
+    'chief', 'vice president'
+)
 def fetch(url):
     req=urllib.request.Request(url,headers=HEAD)
     with urllib.request.urlopen(req,timeout=25) as res:return json.load(res)
