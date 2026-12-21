@@ -8,9 +8,9 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const dateOf=j=>{const n=Date.parse(j.posted||'');return Number.isFinite(n)?n:null};
 const day=86400000;
 function notice(message){$('alert').textContent=message;$('alert').hidden=false}
-function category(j){const t=clean(j.title);if(/document|records|filing/.test(t))return 'document';if(/analyst|analytics|reporting|business intelligence|\bmis\b/.test(t))return 'analyst';if(/operations|logistics/.test(t))return 'operations';if(/coordinator|project|pmo/.test(t))return 'coordinator';if(/admin|office|secretary|executive assistant/.test(t))return 'admin';return 'support'}
+function category(j){const t=clean(j.title);if(/document|records|filing/.test(t))return 'document';if(/analyst|analytics|reporting|business intelligence|\bmis\b/.test(t))return 'analyst';if(/operations|logistics|procurement/.test(t))return 'operations';if(/coordinator|project|pmo/.test(t))return 'coordinator';if(/admin|office|secretary|executive assistant|personal assistant|contracts/.test(t))return 'admin';return 'support'}
 function locationMatch(j){const l=clean(j.location);return ['dubai','abu dhabi','sharjah','ajman','ras al khaimah','ras al-khaimah','fujairah','umm al quwain','umm al-quwain','al ain','uae','united arab emirates'].some(x=>l.includes(x))}
-function relevant(j){return ['analyst','analytics','administrat','administrator','admin ','office','document control','records','data entry','reception','secretary','executive assistant','personal assistant','operations','coordinator','project','pmo','reporting','mis '].some(x=>clean(j.title).includes(x))}
+function relevant(j){return ['analyst','analytics','administrat','administrator','admin ','office','document control','records','data entry','reception','secretary','executive assistant','personal assistant','operations','coordinator','project','pmo','reporting','mis ','customer service','customer support','hr ','procurement','logistics','planning assistant','sales support','sales coordinator','team assistant','facilities'].some(x=>clean(j.title).includes(x))}
 function safeUrl(u){try{const url=new URL(u);return url.protocol==='https:'?url.href:'#'}catch{return '#'}}
 function allJobs(){const map=new Map();for(const j of [...feed,...manual])if(j.id)map.set(j.id,j);return [...map.values()]}
 function filterJobs(){
