@@ -46,3 +46,6 @@ Background email/push notifications when the website is closed, secure cross-dev
 
 ## Additional trusted job discovery websites
 The dashboard links to official Emirates Group, Dubai Airports, Dubai Careers (government), and Emaar career portals, plus Bayt, Naukrigulf, and GulfTalent. These are **external discovery links only**; their listings are not automatically collected or presented as verified imports. Automated imports remain limited to the existing supported public ATS feeds and APIs. Any future provider must be assessed for authorized access, source accuracy and rate limits before integration.
+
+## 60 UAE employer and government portals
+A searchable directory in `data/career-portals.json` includes Majid Al Futtaim, Al Tayer, Al-Futtaim, ADNOC, airlines, banks, real estate, hospitality, technology and government portals. Some links are official company homepages rather than direct vacancy pages; follow their Careers links. Directory links are not automated job imports, and the existence of a listed portal does not imply an open UAE vacancy. The directory is editable without any ChatGPT dependency. Before adding automated collection from any new source, verify permission, supported APIs and actual UAE postings.
